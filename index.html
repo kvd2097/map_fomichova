@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Боевой путь Клавдии Яковлевны Фомичевой</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #e6dac1;
+    font-family: "Georgia", "Times New Roman", serif;
+    color: #2b2118;
+    user-select: none;
+    touch-action: none;
+  }
+  #mapCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+  #mapCanvas:active {
+    cursor: grabbing;
+  }
+
+  /* Вертикальный прямоугольник в правом верхнем углу (десктоп) */
+  #cartouche {
+    position: fixed;
+    top: max(18px, env(safe-area-inset-top));
+    right: max(18px, env(safe-area-inset-right));
+    width: 245px;
+    padding: 18px 16px;
+    background: linear-gradient(160deg, rgba(247, 239, 222, 0.96), rgba(235, 222, 196, 0.96));
+    border: 2px solid #59442e;
+    box-shadow:
+      inset 0 0 0 4px rgba(247, 239, 222, 0.8),
+      inset 0 0 0 5px #8a6d4b,
+      0 6px 18px rgba(43, 33, 24, 0.25);
+    z-index: 20;
+    pointer-events: auto;
+    transition: all 0.25s ease;
+  }
+  #cartouche .star {
+    text-align: center;
+    color: #9e2a22;
+    font-size: 19px;
+    line-height: 1;
+    margin-bottom: 8px;
+    letter-spacing: 4px;
+  }
+  #cartouche h1 {
+    font-size: 16px;
+    line-height: 1.32;
+    font-weight: bold;
+    text-align: center;
+    color: #261b12;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  #cartouche .divider {
+    height: 1px;
+    background: #8a6d4b;
+    margin: 8px 14px 10px;
+  }
+  #cartouche p {
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: center;
+    color: #382a1e;
+  }
+  #btnToggleCartouche {
+    display: none;
+  }
+
+  /* Адаптивная рамка с портретом в нижнем левом углу */
+  #portraitFrame {
+    position: fixed;
+    bottom: max(62px, calc(env(safe-area-inset-bottom) + 52px));
+    left: max(16px, env(safe-area-inset-left));
+    width: 168px;
+    padding: 8px;
+    background: linear-gradient(160deg, rgba(247, 239, 222, 0.97), rgba(233, 219, 192, 0.97));
+    border: 2px solid #59442e;
+    box-shadow:
+      inset 0 0 0 3px rgba(247, 239, 222, 0.8),
+      inset 0 0 0 4px #8a6d4b,
+      0 6px 18px rgba(43, 33, 24, 0.28);
+    z-index: 21;
+    pointer-events: auto;
+    transition: width 0.25s ease, padding 0.25s ease, bottom 0.25s ease;
+  }
+  #portraitFrame img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid #6e543a;
+    filter: sepia(0.14) contrast(1.03);
+  }
+  #portraitFrame .caption {
+    margin-top: 6px;
+    font-size: 11.5px;
+    line-height: 1.25;
+    text-align: center;
+    font-weight: bold;
+    color: #2b2118;
+  }
+
+  /* Бумажная выноска при остановке */
+  #callout {
+    position: fixed;
+    width: 235px;
+    padding: 12px 14px;
+    background: rgba(249, 242, 227, 0.97);
+    border: 1.5px solid #6b5239;
+    box-shadow:
+      inset 0 0 0 3px rgba(235, 221, 194, 0.6),
+      0 5px 14px rgba(38, 27, 18, 0.28);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    z-index: 18;
+  }
+  #callout.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  #callout .city-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #241910;
+    margin-bottom: 5px;
+    border-bottom: 1px dashed #9c8265;
+    padding-bottom: 4px;
+  }
+  #callout .city-coords {
+    font-size: 11.5px;
+    color: #5e4b38;
+    font-family: "Courier New", monospace;
+    margin-bottom: 6px;
+  }
+  #callout .city-note {
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #36281c;
+  }
+
+  /* Панель управления снизу слева */
+  #controls {
+    position: fixed;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: max(16px, env(safe-area-inset-left));
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    z-index: 25;
+    background: rgba(245, 236, 217, 0.94);
+    padding: 6px 8px;
+    border: 1px solid #7c6246;
+    box-shadow: 0 3px 10px rgba(43, 33, 24, 0.18);
+  }
+  #controls button {
+    background: #efe3ca;
+    border: 1px solid #6e543a;
+    color: #2b2118;
+    font-family: "Georgia", serif;
+    font-size: 12.5px;
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+    touch-action: manipulation;
+  }
+  #controls button:hover {
+    background: #e2d0ad;
+  }
+  #controls button.active {
+    background: #b8251e;
+    color: #faf3e4;
+    border-color: #6b1410;
+  }
+
+  /* Адаптация под планшеты и смартфоны */
+  @media (max-width: 768px) {
+    #cartouche {
+      top: max(10px, env(safe-area-inset-top));
+      right: max(10px, env(safe-area-inset-right));
+      left: max(10px, env(safe-area-inset-left));
+      width: auto;
+      padding: 10px 12px;
+      box-shadow:
+        inset 0 0 0 2px rgba(247, 239, 222, 0.8),
+        inset 0 0 0 3px #8a6d4b,
+        0 4px 12px rgba(43, 33, 24, 0.22);
+    }
+    #cartouche .star {
+      display: inline-block;
+      font-size: 14px;
+      margin-bottom: 0;
+      margin-right: 4px;
+      letter-spacing: 0;
+    }
+    #cartouche h1 {
+      display: inline;
+      font-size: 12.5px;
+      line-height: 1.28;
+      margin-bottom: 0;
+    }
+    #cartouche .divider {
+      margin: 6px 8px;
+    }
+    #cartouche p {
+      font-size: 11px;
+      line-height: 1.32;
+    }
+    #cartouche.collapsed .divider,
+    #cartouche.collapsed p {
+      display: none;
+    }
+    #btnToggleCartouche {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-family: "Georgia", serif;
+      background: #efe3ca;
+      border: 1px solid #6e543a;
+      color: #2b2118;
+      vertical-align: middle;
+      cursor: pointer;
+    }
+
+    /* Компактный портрет в нижнем левом углу на мобильных экранах */
+    #portraitFrame {
+      bottom: max(56px, calc(env(safe-area-inset-bottom) + 52px));
+      left: max(10px, env(safe-area-inset-left));
+      width: 82px;
+      padding: 4px;
+      box-shadow:
+        inset 0 0 0 2px rgba(247, 239, 222, 0.8),
+        inset 0 0 0 3px #8a6d4b,
+        0 4px 12px rgba(43, 33, 24, 0.24);
+      cursor: pointer;
+    }
+    #portraitFrame.expanded {
+      width: 148px;
+      padding: 6px;
+    }
+    #portraitFrame .caption {
+      margin-top: 3px;
+      font-size: 9.5px;
+      line-height: 1.15;
+    }
+    #portraitFrame.expanded .caption {
+      font-size: 11px;
+    }
+
+    #callout {
+      width: auto;
+      padding: 8px 10px;
+    }
+    #callout .city-title {
+      font-size: 13.5px;
+      margin-bottom: 3px;
+      padding-bottom: 2px;
+    }
+    #callout .city-coords {
+      font-size: 10px;
+      margin-bottom: 3px;
+    }
+    #callout .city-note {
+      font-size: 11.5px;
+      line-height: 1.3;
+    }
+
+    #controls {
+      bottom: max(10px, env(safe-area-inset-bottom));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      justify-content: space-between;
+      padding: 5px 6px;
+      gap: 4px;
+    }
+    #controls button {
+      flex: 1 1 auto;
+      font-size: 11.5px;
+      padding: 7px 6px;
+      text-align: center;
+      min-height: 36px;
+    }
+  }
+
+  /* Компактный ландшафтный режим на телефонах */
+  @media (max-width: 900px) and (max-height: 500px) {
+    #cartouche {
+      left: auto;
+      width: 225px;
+      padding: 8px 10px;
+    }
+    #cartouche h1 {
+      font-size: 11.5px;
+    }
+    #cartouche p {
+      font-size: 10px;
+    }
+    #portraitFrame {
+      width: 74px;
+      bottom: max(52px, calc(env(safe-area-inset-bottom) + 48px));
+    }
+    #controls {
+      right: auto;
+    }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="mapCanvas"></canvas>
+
+<aside id="cartouche">
+  <div class="star">★</div>
+  <h1>Боевой путь Клавдии Яковлевны Фомичевой, Героя Советского Союза (1945)</h1>
+  <button id="btnToggleCartouche" type="button">Свернуть</button>
+  <div class="divider"></div>
+  <p>Советский боевой летчик, гвардии подполковник, 125-й гвардейский бомбардировочный авиационный полк, командир эскадрильи.</p>
+</aside>
+
+<figure id="portraitFrame" title="Нажмите, чтобы увеличить или уменьшить портрет">
+  <img src="data:image/png;base64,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" alt="Клавдия Яковлевна Фомичева">
+  <figcaption class="caption">К. Я. Фомичева</figcaption>
+</figure>
+
+<div id="callout">
+  <div class="city-title" id="calloutTitle">Сталинград</div>
+  <div class="city-coords" id="calloutCoords">48.7080° с.ш., 44.5133° в.д.</div>
+  <div class="city-note" id="calloutNote">Южный и Донской фронты, Сталинградская битва, январь 1943 — февраль 1943</div>
+</div>
+
+<div id="controls">
+  <button id="btnPlayPause">Пауза</button>
+  <button id="btnRestart">С начала</button>
+  <button id="btnFollow" class="active">Слежение</button>
+  <button id="btnZoomIn" title="Приблизить">+</button>
+  <button id="btnZoomOut" title="Отдалить">−</button>
+  <button id="btnResetView">План</button>
+</div>
+
+<script>
+(function() {
+  const canvas = document.getElementById('mapCanvas');
+  const ctx = canvas.getContext('2d');
+  const cartoucheEl = document.getElementById('cartouche');
+  const btnToggleCartouche = document.getElementById('btnToggleCartouche');
+  const portraitEl = document.getElementById('portraitFrame');
+  const controlsEl = document.getElementById('controls');
+  const calloutEl = document.getElementById('callout');
+  const calloutTitle = document.getElementById('calloutTitle');
+  const calloutCoords = document.getElementById('calloutCoords');
+  const calloutNote = document.getElementById('calloutNote');
+  const btnFollow = document.getElementById('btnFollow');
+  const btnPlayPause = document.getElementById('btnPlayPause');
+
+  function isMobileScreen() {
+    return window.innerWidth <= 768;
+  }
+
+  btnToggleCartouche.addEventListener('click', () => {
+    const collapsed = cartoucheEl.classList.toggle('collapsed');
+    btnToggleCartouche.textContent = collapsed ? 'Подробнее' : 'Свернуть';
+    computeOverviewParams();
+  });
+
+  portraitEl.addEventListener('click', () => {
+    if (isMobileScreen()) {
+      portraitEl.classList.toggle('expanded');
+    }
+  });
+
+  const routePoints = [
+    { name: "Сталинград",   lat: 48.7080, lon: 44.5133, labelDir: "right",  note: "Южный и Донской фронты, Сталинградская битва, январь 1943 — февраль 1943" },
+    { name: "Крымск",       lat: 44.9300, lon: 37.9900, labelDir: "bottom", note: "Северо-Кавказский фронт, битва за Кавказ, апрель 1943 — май 1943" },
+    { name: "Орёл",         lat: 52.9651, lon: 36.0785, labelDir: "right",  note: "Западный фронт, Курская битва, сентябрь 1943" },
+    { name: "Брянск",       lat: 53.2436, lon: 34.3634, labelDir: "bottom", note: "Западный фронт, Курская битва, сентябрь 1943" },
+    { name: "Спас-Деменск", lat: 54.4117, lon: 34.0222, labelDir: "right",  note: "Западный фронт, Спас-Деменская операция, август 1943" },
+    { name: "Смоленск",     lat: 54.7818, lon: 32.0401, labelDir: "top",    note: "Западный фронт, Смоленская наступательная операция, август 1943 — октябрь 1943" },
+    { name: "Ельня",        lat: 54.5786, lon: 33.1814, labelDir: "bottom", note: "Западный фронт, Смоленская наступательная операция, август 1943 — октябрь 1943" },
+    { name: "Борисов",      lat: 54.2279, lon: 28.5050, labelDir: "bottom", note: "3-й Белорусский фронт, Белорусская наступательная операция «Багратион», март 1944 — июнь 1944" },
+    { name: "Мемель",       lat: 55.7033, lon: 21.1443, labelDir: "left",   note: "1-й Прибалтийский фронт, Мемельская операция, октябрь 1944" },
+    { name: "Либава",       lat: 56.5047, lon: 21.0108, labelDir: "top",    note: "1-й Прибалтийский фронт, Освобождение Прибалтики, июль 1944 — декабрь 1944" },
+    { name: "Кёнигсберг",  lat: 54.7104, lon: 20.4522, labelDir: "left",   note: "1-й Прибалтийский фронт, Восточно-Прусская операция, январь 1945 — май 1945" }
+  ];
+
+  const waterBodies = [
+    {
+      name: "Чёрное море",
+      poly: [
+        [46.6, 30.5], [46.2, 32.5], [45.8, 33.5], [45.2, 33.1], [44.4, 33.7],
+        [44.9, 35.4], [45.3, 36.5], [46.0, 35.2], [46.7, 36.8], [47.2, 39.2],
+        [46.6, 38.2], [45.4, 37.3], [44.7, 37.7], [44.1, 39.0], [43.4, 39.9],
+        [42.0, 41.5], [41.5, 36.0], [42.0, 28.0], [45.0, 29.6]
+      ]
+    },
+    {
+      name: "Балтийское море",
+      poly: [
+        [54.4, 18.6], [54.5, 19.8], [54.9, 20.0], [55.3, 21.0], [55.7, 21.1],
+        [56.5, 21.0], [57.6, 21.7], [57.0, 24.0], [57.8, 24.3], [59.3, 24.5],
+        [59.5, 28.0], [60.2, 29.5], [60.5, 28.0], [60.0, 23.0], [59.0, 19.0],
+        [56.0, 16.5], [54.5, 15.0]
+      ]
+    },
+    {
+      name: "Каспийское море",
+      poly: [
+        [46.2, 47.8], [45.5, 47.2], [44.2, 47.5], [43.0, 48.0], [43.0, 51.5],
+        [46.8, 51.5], [46.5, 49.0]
+      ]
+    },
+    {
+      name: "Оз. Чудское",
+      poly: [[58.9, 27.1], [58.9, 27.8], [58.1, 27.7], [58.2, 27.2]]
+    },
+    {
+      name: "Оз. Ильмень",
+      poly: [[58.4, 31.1], [58.4, 31.6], [58.1, 31.6], [58.1, 31.1]]
+    }
+  ];
+
+  const rivers = [
+    [[57.0, 35.9], [56.8, 37.2], [57.6, 39.8], [56.3, 44.0], [54.3, 48.4], [51.5, 46.0], [48.7, 44.5], [46.3, 48.0]],
+    [[53.8, 38.3], [52.6, 39.0], [50.2, 41.2], [49.0, 43.5], [47.6, 42.1], [47.2, 39.4]],
+    [[55.5, 33.7], [54.8, 32.0], [54.5, 30.4], [52.4, 31.0], [50.4, 30.5], [49.4, 32.0], [48.4, 35.0], [46.6, 32.6]],
+    [[54.3, 33.4], [53.2, 34.4], [51.5, 31.3], [50.5, 30.6]],
+    [[54.9, 28.0], [54.2, 28.5], [53.1, 29.2], [52.6, 30.2]],
+    [[56.5, 32.0], [55.5, 28.7], [55.9, 26.5], [56.9, 24.1]],
+    [[53.4, 27.1], [53.7, 23.8], [54.9, 23.9], [55.1, 21.3]],
+    [[43.8, 41.9], [45.0, 41.1], [45.0, 39.0], [45.1, 37.5]],
+    [[52.5, 36.2], [53.0, 36.1], [54.5, 36.3], [54.9, 39.7], [56.3, 43.9]]
+  ];
+
+  const highlands = [
+    { lat: 53.5, lon: 36.5, rx: 3.6, ry: 2.3, rot: -0.2 },
+    { lat: 55.2, lon: 32.8, rx: 2.8, ry: 1.5, rot: 0.3 },
+    { lat: 49.5, lon: 42.5, rx: 2.4, ry: 1.6, rot: 0.4 },
+    { lat: 44.2, lon: 39.8, rx: 3.5, ry: 1.1, rot: -0.35 },
+    { lat: 54.0, lon: 27.5, rx: 2.2, ry: 1.3, rot: 0.2 }
+  ];
+
+  const railroads = [
+    [[55.75, 37.6], [54.8, 32.0], [54.2, 28.5], [53.9, 27.5], [54.7, 25.3], [54.7, 20.5]],
+    [[55.75, 37.6], [53.0, 36.1], [51.7, 36.2], [50.0, 36.2], [47.2, 39.7], [45.0, 39.0], [44.9, 38.0]],
+    [[55.75, 37.6], [53.2, 34.4], [52.4, 31.0], [50.4, 30.5]],
+    [[55.75, 37.6], [52.6, 39.6], [51.7, 39.2], [48.7, 44.5]],
+    [[54.8, 32.0], [54.4, 34.0], [53.2, 34.4], [53.0, 36.1]],
+    [[56.9, 24.1], [56.5, 21.0], [55.7, 21.1], [54.7, 20.5]]
+  ];
+
+  const highways = [
+    [[54.8, 32.0], [54.6, 33.2], [54.4, 34.0], [53.0, 36.1]],
+    [[48.7, 44.5], [47.2, 39.7], [45.0, 39.0], [44.9, 38.0]],
+    [[54.2, 28.5], [54.9, 23.9], [54.7, 20.5]],
+    [[53.2, 34.4], [54.8, 32.0], [55.5, 28.7], [56.9, 24.1]]
+  ];
+
+  function lonToMercX(lon) {
+    return (lon * Math.PI) / 180;
+  }
+  function latToMercY(lat) {
+    const rad = (lat * Math.PI) / 180;
+    return Math.log(Math.tan(Math.PI / 4 + rad / 2));
+  }
+
+  const paperPatternCanvas = document.createElement('canvas');
+  paperPatternCanvas.width = 256;
+  paperPatternCanvas.height = 256;
+  const pCtx = paperPatternCanvas.getContext('2d');
+  pCtx.fillStyle = '#e7dbc3';
+  pCtx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4200; i++) {
+    const x = Math.random() * 256;
+    const y = Math.random() * 256;
+    const alpha = Math.random() * 0.055;
+    pCtx.fillStyle = Math.random() > 0.5 ? `rgba(92, 68, 42, ${alpha})` : `rgba(255, 250, 240, ${alpha})`;
+    pCtx.fillRect(x, y, 1.5, 1.5);
+  }
+  const paperPattern = ctx.createPattern(paperPatternCanvas, 'repeat');
+
+  let view = { centerX: 0, centerY: 0, scale: 1 };
+  let overviewScale = 1200;
+  let userZoomMultiplier = 1.0;
+  let autoFollow = true;
+  let isDragging = false;
+  let dragStart = { x: 0, y: 0 };
+  let viewStart = { centerX: 0, centerY: 0 };
+
+  let activeTouches = new Map();
+  let lastPinchDist = null;
+  let lastPinchMid = null;
+
+  function setAutoFollow(enabled) {
+    autoFollow = enabled;
+    btnFollow.textContent = isMobileScreen()
+      ? (enabled ? 'Слежение' : 'Свободно')
+      : (enabled ? 'Слежение: Вкл' : 'Слежение: Выкл');
+    btnFollow.classList.toggle('active', enabled);
+  }
+
+  function mercToScreen(mx, my) {
+    return {
+      x: canvas.width / 2 + (mx - view.centerX) * view.scale,
+      y: canvas.height / 2 - (my - view.centerY) * view.scale
+    };
+  }
+  function geoToScreen(lat, lon) {
+    return mercToScreen(lonToMercX(lon), latToMercY(lat));
+  }
+  function screenToMerc(sx, sy) {
+    return {
+      x: view.centerX + (sx - canvas.width / 2) / view.scale,
+      y: view.centerY - (sy - canvas.height / 2) / view.scale
+    };
+  }
+
+  function computeOverviewParams() {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    routePoints.forEach(pt => {
+      const mx = lonToMercX(pt.lon);
+      const my = latToMercY(pt.lat);
+      if (mx < minX) minX = mx;
+      if (mx > maxX) maxX = mx;
+      if (my < minY) minY = my;
+      if (my > maxY) maxY = my;
+    });
+
+    const cartRect = cartoucheEl.getBoundingClientRect();
+    const ctrlRect = controlsEl.getBoundingClientRect();
+    const mobile = isMobileScreen();
+
+    const rightReserve = mobile ? 24 : ((cartRect.width || 245) * 0.42);
+    const leftPad = mobile ? 55 : 140;
+    const topPad = mobile ? ((cartRect.bottom || 95) + 18) : 34;
+    const bottomPad = mobile ? ((canvas.height - (ctrlRect.top || (canvas.height - 54))) + 24) : 48;
+
+    const availW = Math.max(180, canvas.width - leftPad - rightReserve);
+    const availH = Math.max(180, canvas.height - topPad - bottomPad);
+
+    const spanX = Math.max(0.05, maxX - minX);
+    const spanY = Math.max(0.05, maxY - minY);
+
+    const boost = mobile ? 1.05 : 1.15;
+    const scale = Math.min(availW / spanX, availH / spanY) * boost;
+    overviewScale = scale;
+
+    const midMercX = (minX + maxX) / 2;
+    const midMercY = (minY + maxY) / 2;
+
+    const targetScreenX = leftPad + availW / 2;
+    const targetScreenY = topPad + availH / 2;
+
+    return {
+      scale,
+      centerX: midMercX - (targetScreenX - canvas.width / 2) / scale,
+      centerY: midMercY + (targetScreenY - canvas.height / 2) / scale
+    };
+  }
+
+  function fitOverview() {
+    setAutoFollow(false);
+    userZoomMultiplier = 1.0;
+    const ov = computeOverviewParams();
+    view.scale = ov.scale;
+    view.centerX = ov.centerX;
+    view.centerY = ov.centerY;
+  }
+
+  function zoomAt(screenX, screenY, factor) {
+    const newScale = Math.max(220, Math.min(35000, view.scale * factor));
+    const appliedFactor = newScale / view.scale;
+    if (autoFollow && state !== 'OVERVIEW_END') {
+      userZoomMultiplier = Math.max(0.35, Math.min(3.5, userZoomMultiplier * appliedFactor));
+    } else {
+      const before = screenToMerc(screenX, screenY);
+      view.scale = newScale;
+      const after = screenToMerc(screenX, screenY);
+      view.centerX += (before.x - after.x);
+      view.centerY += (before.y - after.y);
+    }
+  }
+
+  const mercPoints = routePoints.map(p => ({
+    ...p,
+    mx: lonToMercX(p.lon),
+    my: latToMercY(p.lat)
+  }));
+
+  const segments = [];
+  for (let i = 0; i < mercPoints.length - 1; i++) {
+    const a = mercPoints[i];
+    const b = mercPoints[i + 1];
+    const dist = Math.hypot(b.mx - a.mx, b.my - a.my);
+    const duration = Math.max(1.6, Math.min(2.9, dist * 16.5));
+    segments.push({ a, b, dist, duration });
+  }
+
+  const PAUSE_DURATION = 3.0;
+  let isPlaying = true;
+  let state = 'PAUSE';
+  let currentIndex = 0;
+  let stateTimer = 0;
+  let bomberPos = { mx: mercPoints[0].mx, my: mercPoints[0].my };
+  let bomberAngle = Math.atan2(
+    -(mercPoints[1].my - mercPoints[0].my),
+    mercPoints[1].mx - mercPoints[0].mx
+  );
+
+  function getFollowTarget() {
+    if (state === 'OVERVIEW_END') {
+      return computeOverviewParams();
+    }
+
+    const cartRect = cartoucheEl.getBoundingClientRect();
+    const ctrlRect = controlsEl.getBoundingClientRect();
+    const mobile = isMobileScreen();
+
+    let focusScreenX, focusScreenY, pauseMult, transitMult;
+
+    if (mobile) {
+      const topSafe = (cartRect.bottom || 95) + 16;
+      const bottomSafe = (ctrlRect.top || (canvas.height - 54)) - 16;
+      focusScreenX = canvas.width * 0.52;
+      focusScreenY = topSafe + (bottomSafe - topSafe) * 0.36;
+      pauseMult = 1.95;
+      transitMult = 1.38;
+    } else {
+      const rightReserve = (cartRect.width || 245) + 40;
+      focusScreenX = Math.max(300, (canvas.width - rightReserve) * 0.54);
+      focusScreenY = canvas.height * 0.47;
+      pauseMult = 2.15;
+      transitMult = 1.48;
+    }
+
+    const pauseScale = overviewScale * pauseMult * userZoomMultiplier;
+    const transitScale = overviewScale * transitMult * userZoomMultiplier;
+
+    let targetScale = pauseScale;
+    if (state === 'MOVE') {
+      const seg = segments[currentIndex];
+      const t = Math.min(1, stateTimer / seg.duration);
+      const zoomBell = Math.sin(Math.PI * t);
+      targetScale = pauseScale - (pauseScale - transitScale) * zoomBell;
+    }
+
+    targetScale = Math.max(260, Math.min(35000, targetScale));
+
+    const targetCenterX = bomberPos.mx - (focusScreenX - canvas.width / 2) / targetScale;
+    const targetCenterY = bomberPos.my + (focusScreenY - canvas.height / 2) / targetScale;
+
+    return { centerX: targetCenterX, centerY: targetCenterY, scale: targetScale };
+  }
+
+  function resizeCanvas() {
+    const firstInit = (canvas.width === 0);
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    setAutoFollow(autoFollow);
+    computeOverviewParams();
+    if (firstInit) {
+      const target = getFollowTarget();
+      view.centerX = target.centerX;
+      view.centerY = target.centerY;
+      view.scale = target.scale;
+    }
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  // Мышь
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const zoomFactor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+    zoomAt(e.clientX, e.clientY, zoomFactor);
+  }, { passive: false });
+
+  canvas.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    if (autoFollow) setAutoFollow(false);
+    dragStart = { x: e.clientX, y: e.clientY };
+    viewStart = { centerX: view.centerX, centerY: view.centerY };
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - dragStart.x;
+    const dy = e.clientY - dragStart.y;
+    view.centerX = viewStart.centerX - dx / view.scale;
+    view.centerY = viewStart.centerY + dy / view.scale;
+  });
+  window.addEventListener('mouseup', () => {
+    isDragging = false;
+  });
+
+  // Touch (сенсорные экраны)
+  canvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+    }
+    if (activeTouches.size === 1) {
+      const t = e.touches[0];
+      isDragging = true;
+      if (autoFollow) setAutoFollow(false);
+      dragStart = { x: t.clientX, y: t.clientY };
+      viewStart = { centerX: view.centerX, centerY: view.centerY };
+      lastPinchDist = null;
+    } else if (activeTouches.size === 2) {
+      isDragging = false;
+      if (autoFollow) setAutoFollow(false);
+      const pts = Array.from(activeTouches.values());
+      lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      lastPinchMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (activeTouches.has(t.identifier)) {
+        activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+      }
+    }
+    if (activeTouches.size === 1 && isDragging) {
+      const pts = Array.from(activeTouches.values());
+      const dx = pts[0].x - dragStart.x;
+      const dy = pts[0].y - dragStart.y;
+      view.centerX = viewStart.centerX - dx / view.scale;
+      view.centerY = viewStart.centerY + dy / view.scale;
+    } else if (activeTouches.size === 2) {
+      const pts = Array.from(activeTouches.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      if (lastPinchDist && dist > 10) {
+        const factor = dist / lastPinchDist;
+        zoomAt(mid.x, mid.y, factor);
+      }
+      if (lastPinchMid) {
+        view.centerX -= (mid.x - lastPinchMid.x) / view.scale;
+        view.centerY += (mid.y - lastPinchMid.y) / view.scale;
+      }
+      lastPinchDist = dist;
+      lastPinchMid = mid;
+    }
+  }, { passive: false });
+
+  function handleTouchEnd(e) {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      activeTouches.delete(e.changedTouches[i].identifier);
+    }
+    if (activeTouches.size === 1) {
+      const rem = Array.from(activeTouches.values())[0];
+      isDragging = true;
+      dragStart = { x: rem.x, y: rem.y };
+      viewStart = { centerX: view.centerX, centerY: view.centerY };
+      lastPinchDist = null;
+    } else {
+      isDragging = false;
+      lastPinchDist = null;
+    }
+  }
+  canvas.addEventListener('touchend', handleTouchEnd);
+  canvas.addEventListener('touchcancel', handleTouchEnd);
+
+  function resetAnimation() {
+    currentIndex = 0;
+    state = 'PAUSE';
+    stateTimer = 0;
+    bomberPos = { mx: mercPoints[0].mx, my: mercPoints[0].my };
+    bomberAngle = Math.atan2(
+      -(mercPoints[1].my - mercPoints[0].my),
+      mercPoints[1].mx - mercPoints[0].mx
+    );
+  }
+
+  btnPlayPause.addEventListener('click', () => {
+    if (state === 'OVERVIEW_END') {
+      resetAnimation();
+      setAutoFollow(true);
+      isPlaying = true;
+      btnPlayPause.textContent = 'Пауза';
+      return;
+    }
+    isPlaying = !isPlaying;
+    btnPlayPause.textContent = isPlaying ? 'Пауза' : 'Пуск';
+  });
+  document.getElementById('btnRestart').addEventListener('click', () => {
+    resetAnimation();
+    userZoomMultiplier = 1.0;
+    setAutoFollow(true);
+    isPlaying = true;
+    btnPlayPause.textContent = 'Пауза';
+  });
+  btnFollow.addEventListener('click', () => {
+    setAutoFollow(!autoFollow);
+  });
+  document.getElementById('btnZoomIn').addEventListener('click', () => {
+    zoomAt(canvas.width / 2, canvas.height / 2, 1.25);
+  });
+  document.getElementById('btnZoomOut').addEventListener('click', () => {
+    zoomAt(canvas.width / 2, canvas.height / 2, 1 / 1.25);
+  });
+  document.getElementById('btnResetView').addEventListener('click', () => {
+    fitOverview();
+  });
+
+  function drawMapBase() {
+    ctx.fillStyle = paperPattern || '#e7dbc3';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const grad = ctx.createRadialGradient(
+      canvas.width / 2, canvas.height / 2, Math.min(canvas.width, canvas.height) * 0.35,
+      canvas.width / 2, canvas.height / 2, Math.max(canvas.width, canvas.height) * 0.78
+    );
+    grad.addColorStop(0, 'rgba(255, 248, 232, 0.08)');
+    grad.addColorStop(1, 'rgba(130, 102, 68, 0.18)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(120, 96, 68, 0.16)';
+    ctx.lineWidth = 1;
+    for (let lon = 15; lon <= 55; lon += 5) {
+      const p1 = geoToScreen(62, lon);
+      const p2 = geoToScreen(40, lon);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    }
+    for (let lat = 42; lat <= 62; lat += 4) {
+      const p1 = geoToScreen(lat, 15);
+      const p2 = geoToScreen(lat, 55);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.save();
+    highlands.forEach(h => {
+      const center = geoToScreen(h.lat, h.lon);
+      const edgeX = geoToScreen(h.lat, h.lon + h.rx);
+      const edgeY = geoToScreen(h.lat + h.ry, h.lon);
+      const radX = Math.abs(edgeX.x - center.x);
+      const radY = Math.abs(edgeY.y - center.y);
+
+      ctx.save();
+      ctx.translate(center.x, center.y);
+      ctx.rotate(h.rot);
+      const rGrad = ctx.createRadialGradient(0, 0, radX * 0.1, 0, 0, radX);
+      rGrad.addColorStop(0, 'rgba(166, 134, 92, 0.22)');
+      rGrad.addColorStop(0.65, 'rgba(178, 148, 106, 0.11)');
+      rGrad.addColorStop(1, 'rgba(178, 148, 106, 0)');
+      ctx.fillStyle = rGrad;
+      ctx.scale(1, radY / Math.max(1, radX));
+      ctx.beginPath();
+      ctx.arc(0, 0, radX, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+    ctx.restore();
+
+    ctx.save();
+    waterBodies.forEach(wb => {
+      ctx.beginPath();
+      wb.poly.forEach((coord, idx) => {
+        const pt = geoToScreen(coord[0], coord[1]);
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.closePath();
+      ctx.fillStyle = '#c8d5ce';
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#7c968e';
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = '#6f8f88';
+    ctx.lineWidth = 1.7;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    rivers.forEach(river => {
+      ctx.beginPath();
+      river.forEach((coord, idx) => {
+        const pt = geoToScreen(coord[0], coord[1]);
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(158, 118, 72, 0.45)';
+    ctx.lineWidth = 1.4;
+    highways.forEach(road => {
+      ctx.beginPath();
+      road.forEach((coord, idx) => {
+        const pt = geoToScreen(coord[0], coord[1]);
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(92, 74, 56, 0.5)';
+    ctx.lineWidth = 1.3;
+    ctx.setLineDash([5, 4]);
+    railroads.forEach(rail => {
+      ctx.beginPath();
+      rail.forEach((coord, idx) => {
+        const pt = geoToScreen(coord[0], coord[1]);
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  function drawTrail() {
+    ctx.save();
+    ctx.strokeStyle = '#b8251e';
+    ctx.lineWidth = 2.8;
+    ctx.setLineDash([8, 6]);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    ctx.beginPath();
+    const startPt = mercToScreen(mercPoints[0].mx, mercPoints[0].my);
+    ctx.moveTo(startPt.x, startPt.y);
+
+    for (let i = 1; i <= currentIndex; i++) {
+      const pt = mercToScreen(mercPoints[i].mx, mercPoints[i].my);
+      ctx.lineTo(pt.x, pt.y);
+    }
+
+    if (state === 'MOVE') {
+      const curPt = mercToScreen(bomberPos.mx, bomberPos.my);
+      ctx.lineTo(curPt.x, curPt.y);
+    }
+
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCities() {
+    const mobile = isMobileScreen();
+    ctx.save();
+    mercPoints.forEach((pt, idx) => {
+      const s = mercToScreen(pt.mx, pt.my);
+      const reached = idx < currentIndex || (idx === currentIndex);
+      const isCurrent = (idx === currentIndex && state === 'PAUSE');
+
+      if (isCurrent) {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, mobile ? 10 : 12, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(184, 37, 30, 0.35)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, reached ? (mobile ? 4.6 : 5.4) : (mobile ? 3.4 : 4.0), 0, Math.PI * 2);
+      ctx.fillStyle = reached ? '#b8251e' : '#f5ecd8';
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = reached ? '#5e1410' : '#4a3826';
+      ctx.stroke();
+
+      const fontSize = mobile ? (reached ? 12 : 11) : (reached ? 14 : 13);
+      ctx.font = `${reached ? 'bold ' : ''}${fontSize}px Georgia, serif`;
+      ctx.fillStyle = reached ? '#26180e' : '#473626';
+
+      let tx = s.x + 9;
+      let ty = s.y + 4;
+      ctx.textAlign = 'left';
+
+      if (pt.labelDir === 'left') {
+        tx = s.x - 9;
+        ctx.textAlign = 'right';
+      } else if (pt.labelDir === 'top') {
+        tx = s.x;
+        ty = s.y - 10;
+        ctx.textAlign = 'center';
+      } else if (pt.labelDir === 'bottom') {
+        tx = s.x;
+        ty = s.y + 17;
+        ctx.textAlign = 'center';
+      }
+
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = 'rgba(235, 223, 198, 0.92)';
+      ctx.strokeText(pt.name, tx, ty);
+      ctx.fillText(pt.name, tx, ty);
+    });
+    ctx.restore();
+  }
+
+  function drawBomber() {
+    const s = mercToScreen(bomberPos.mx, bomberPos.my);
+    const bomberScale = isMobileScreen() ? 1.02 : 1.18;
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(bomberAngle);
+    ctx.scale(bomberScale, bomberScale);
+
+    ctx.save();
+    ctx.translate(3, 4);
+    ctx.fillStyle = 'rgba(43, 33, 24, 0.25)';
+    drawBomberPath(ctx);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = '#c4231b';
+    ctx.strokeStyle = '#5c110d';
+    ctx.lineWidth = 1.2;
+    drawBomberPath(ctx);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawBomberPath(c) {
+    c.beginPath();
+    c.moveTo(19, 0);
+    c.lineTo(11, -2.3);
+    c.lineTo(7, -3.2);
+    c.lineTo(9.5, -6.5);
+    c.lineTo(6.5, -6.8);
+    c.lineTo(5.5, -19.5);
+    c.lineTo(1.5, -20.5);
+    c.lineTo(-1.5, -7.2);
+    c.lineTo(-2.5, -3.0);
+    c.lineTo(-13.5, -2.0);
+    c.lineTo(-15.5, -7.5);
+    c.lineTo(-18.5, -7.5);
+    c.lineTo(-17.5, 0);
+    c.lineTo(-18.5, 7.5);
+    c.lineTo(-15.5, 7.5);
+    c.lineTo(-13.5, 2.0);
+    c.lineTo(-2.5, 3.0);
+    c.lineTo(-1.5, 7.2);
+    c.lineTo(1.5, 20.5);
+    c.lineTo(5.5, 19.5);
+    c.lineTo(6.5, 6.8);
+    c.lineTo(9.5, 6.5);
+    c.lineTo(7, 3.2);
+    c.lineTo(11, 2.3);
+    c.closePath();
+  }
+
+  function updateCallout() {
+    if (state !== 'PAUSE') {
+      calloutEl.classList.remove('visible');
+      return;
+    }
+
+    const pt = mercPoints[currentIndex];
+    const s = mercToScreen(pt.mx, pt.my);
+    const mobile = isMobileScreen();
+
+    calloutTitle.textContent = pt.name;
+    calloutCoords.textContent = `${pt.lat.toFixed(4)}° с.ш., ${pt.lon.toFixed(4)}° в.д.`;
+    calloutNote.textContent = pt.note;
+
+    const cartRect = cartoucheEl.getBoundingClientRect();
+    const ctrlRect = controlsEl.getBoundingClientRect();
+    const portRect = portraitEl.getBoundingClientRect();
+
+    if (mobile) {
+      const leftStart = Math.round(portRect.right + 8);
+      const cw = Math.max(165, canvas.width - leftStart - 10);
+      calloutEl.style.width = `${cw}px`;
+      const ch = calloutEl.offsetHeight || 96;
+      const top = Math.max(cartRect.bottom + 8, Math.round(ctrlRect.top - ch - 8));
+      calloutEl.style.left = `${leftStart}px`;
+      calloutEl.style.top = `${top}px`;
+      calloutEl.classList.add('visible');
+      return;
+    }
+
+    calloutEl.style.width = '235px';
+    const cw = 235;
+    const ch = calloutEl.offsetHeight || 120;
+
+    let left = s.x + 22;
+    let top = s.y - ch / 2;
+
+    const overlapsCartouche = (
+      left + cw > cartRect.left - 14 &&
+      top < cartRect.bottom + 14 &&
+      top + ch > cartRect.top - 14
+    );
+    if (left + cw > canvas.width - 16 || overlapsCartouche) {
+      left = s.x - cw - 22;
+    }
+
+    const overlapsPortrait = (
+      left < portRect.right + 14 &&
+      left + cw > portRect.left - 14 &&
+      top + ch > portRect.top - 14
+    );
+    if (overlapsPortrait) {
+      left = Math.max(left, portRect.right + 16);
+    }
+
+    left = Math.max(14, Math.min(canvas.width - cw - 14, left));
+    top = Math.max(14, Math.min(canvas.height - ch - 14, top));
+
+    calloutEl.style.left = `${left}px`;
+    calloutEl.style.top = `${top}px`;
+    calloutEl.classList.add('visible');
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (isPlaying) {
+      stateTimer += dt;
+      if (state === 'PAUSE') {
+        if (stateTimer >= PAUSE_DURATION) {
+          stateTimer = 0;
+          if (currentIndex < segments.length) {
+            state = 'MOVE';
+            const seg = segments[currentIndex];
+            bomberAngle = Math.atan2(-(seg.b.my - seg.a.my), seg.b.mx - seg.a.mx);
+          } else {
+            state = 'OVERVIEW_END';
+            isPlaying = false;
+            btnPlayPause.textContent = 'Сначала';
+            setAutoFollow(true);
+          }
+        }
+      } else if (state === 'MOVE') {
+        const seg = segments[currentIndex];
+        const t = Math.min(1, stateTimer / seg.duration);
+        const ease = -(Math.cos(Math.PI * t) - 1) / 2;
+        bomberPos.mx = seg.a.mx + (seg.b.mx - seg.a.mx) * ease;
+        bomberPos.my = seg.a.my + (seg.b.my - seg.a.my) * ease;
+
+        if (t >= 1) {
+          currentIndex++;
+          bomberPos.mx = mercPoints[currentIndex].mx;
+          bomberPos.my = mercPoints[currentIndex].my;
+          state = 'PAUSE';
+          stateTimer = 0;
+        }
+      }
+    }
+
+    if (autoFollow && !isDragging) {
+      const target = getFollowTarget();
+      const speed = (state === 'OVERVIEW_END') ? 2.4 : 4.5;
+      const lerpFactor = 1 - Math.exp(-speed * dt);
+      view.centerX += (target.centerX - view.centerX) * lerpFactor;
+      view.centerY += (target.centerY - view.centerY) * lerpFactor;
+      view.scale += (target.scale - view.scale) * lerpFactor;
+    }
+
+    drawMapBase();
+    drawTrail();
+    drawCities();
+    drawBomber();
+    updateCallout();
+
+    requestAnimationFrame(loop);
+  }
+
+  resizeCanvas();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
